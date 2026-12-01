@@ -1759,7 +1759,7 @@ async function loadAndEnter() {
 
 /* ---------- PWA ---------- */
 /* ---------- PWA ---------- */
-const APP_VERSION = 'v20261201081632'; // version générée automatiquement
+const APP_VERSION = 'v20261201084953'; // version générée automatiquement
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('#install-btn').hidden = false; });
 $('#install-btn').addEventListener('click', async () => {
