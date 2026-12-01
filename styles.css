@@ -614,3 +614,32 @@ table.wide{min-width:660px}
   #print-report .pr-block{break-inside:avoid}
   #print-report .pr-foot{margin-top:14px;padding-top:8px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:9.5px}
 }
+
+/* ══════════ Onglet Résumé ══════════ */
+#view.tab-resume{max-width:640px;margin:0 auto}
+.resume-box{text-align:center;padding:calc(24px*var(--d)) 18px}
+.resume-kicker{margin:0 0 6px;color:var(--muted);font-size:13px;text-transform:capitalize;letter-spacing:.04em}
+.resume-hero{display:grid;gap:6px;justify-items:center;margin-bottom:20px}
+.resume-hero span{color:var(--muted);font-size:14px}
+.resume-hero b{font-family:"Bricolage Grotesque",Figtree,sans-serif;font-size:clamp(38px,11vw,58px);line-height:1.05;font-variant-numeric:tabular-nums}
+.resume-hero small{color:var(--muted);font-size:13px;max-width:34ch}
+.resume-bars{display:grid;gap:12px;text-align:left;margin:0 0 8px}
+.resume-bar{display:grid;grid-template-columns:1fr;gap:4px}
+.resume-bar span{color:var(--muted);font-size:12.5px}
+.resume-bar b{font-variant-numeric:tabular-nums;font-size:15px}
+.rb-track{height:12px;border-radius:var(--rp);background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.rb-track i{display:block;height:100%;border-radius:var(--rp);transition:width .45s cubic-bezier(.22,.85,.3,1)}
+.rb-inc{background:linear-gradient(90deg,var(--pos),var(--c3))}
+.rb-out{background:linear-gradient(90deg,var(--c2),var(--gold))}
+.rb-out.over{background:linear-gradient(90deg,var(--neg),var(--c2))}
+.resume-pct{margin:0 0 16px;color:var(--muted);font-size:12.5px}
+.resume-after{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.resume-after span{color:var(--muted)}
+.resume-after b{font-family:"Bricolage Grotesque",Figtree,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+@media (min-width:600px){
+  .resume-bar{grid-template-columns:130px 1fr auto;align-items:center;gap:12px}
+  .resume-bar b{min-width:110px;text-align:right}
+}
+@media (max-width:599.98px){
+  .tabs:not(.auth-tabs) button{font-size:calc(11.5px*var(--ts));padding:9px 2px}
+}
