@@ -694,7 +694,7 @@ function editHTML(kind, it) {
     : '';
   return '<form class="fx-edit" data-edit="' + kind + '" data-id="' + esc(it.id) + '">' +
     '<input name="name" value="' + esc(it.name) + '" required>' +
-    '<input name="amount" type="text" inputmode="decimal" autocomplete="off" value="' + String(+it.amount).replace('.', ',') + '" required>' +
+    '<input name="amount" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="' + String(+it.amount).replace('.', ',') + '" required>' +
     sel + prov +
     '<button type="submit" title="Valider">✓</button>' +
     '<button type="button" class="ghost" data-cancel-edit>Annuler</button>' + scope + '</form>';
@@ -784,7 +784,7 @@ function renderList(kind) {
   if (w) {
     const sel = cats ? '<select name="cat">' + cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.e) + ' ' + esc(c.label) + '</option>').join('') + '</select>' : '';
     h += '<form data-add="' + kind + '"><input name="name" placeholder="' + esc(meta.ph) + '" required>' +
-      '<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" required>' + sel +
+      '<input name="amount" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Montant" required>' + sel +
       '<button type="submit">Ajouter</button></form>';
     h += '<p class="note fx-foot">' + (meta.versioned ? 'Ajoutée à partir de <b>' + esc(mname()) + '</b> et des mois suivants.' : 'Comptée uniquement en <b>' + esc(mname()) + '</b>.') + '</p>';
   }
@@ -830,7 +830,7 @@ function renderProvisions() {
   h += '<div class="tot"><span>Total provisionné</span><b>' + f(sum(items, 'amount')) + '</b></div>';
   if (w) {
     h += '<form data-add="plan"><input name="name" placeholder="Ex. Courses, restaurant, cadeau…" required>' +
-      '<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" required>' +
+      '<input name="amount" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Montant" required>' +
       '<select name="cat">' + cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.e) + ' ' + esc(c.label) + '</option>').join('') + '</select>' +
       '<button type="submit">Ajouter</button></form>';
     h += '<div class="foot"><button class="ghost" id="copy" type="button">Reprendre le mois précédent</button></div>';
@@ -866,7 +866,7 @@ function renderReals() {
   h += '<div class="tot"><span>Total dépensé</span><b>' + f(sum(rs, 'amount')) + '</b></div>';
   if (w) {
     h += '<form data-add="real"><input name="name" placeholder="Ex. Courses du 12, plein d’essence…" required>' +
-      '<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" required>' +
+      '<input name="amount" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="Montant" required>' +
       '<select name="cat">' + cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.e) + ' ' + esc(c.label) + '</option>').join('') + '</select>' +
       '<select name="plan" class="prov-select" aria-label="Provision liée">' + provOptions('') + '</select>' +
       '<button type="submit">Ajouter</button></form>';
@@ -1218,10 +1218,34 @@ view.addEventListener('click', e => {
   if (e.target.closest('[data-cancel-edit]')) { editing = null; render(); }
 });
 
-view.addEventListener('keydown', e => { if (e.key === 'Escape' && editing) { editing = null; render(); } });
+view.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && editing) { editing = null; render(); return; }
+  if (e.key === 'Enter' && e.target.name === 'amount') {
+    e.preventDefault();
+    const fm = e.target.form;
+    if (!fm) return;
+    e.target.blur();
+    if (typeof fm.requestSubmit === 'function') fm.requestSubmit();
+    else { const b = fm.querySelector('button[type="submit"]'); if (b) b.click(); }
+  }
+});
 view.addEventListener('input', e => {
   const k = e.target.getAttribute && e.target.getAttribute('data-search');
-  if (k) { listView[k].q = e.target.value; render(); }
+  if (k) { listView[k].q = e.target.value; render(); return; }
+  if (e.target.name === 'amount') {
+    const el = e.target, before = el.value, pos = el.selectionStart || 0;
+    let v = before.replace(/[^\d.,]/g, '');
+    const sep = v.match(/[.,]/);
+    if (sep) {
+      const i = v.indexOf(sep[0]);
+      v = v.slice(0, i) + sep[0] + v.slice(i + 1).replace(/[.,]/g, '').slice(0, 2);
+    }
+    if (v !== before) {
+      el.value = v;
+      const p = Math.min(before.slice(0, pos).replace(/[^\d.,]/g, '').length, v.length);
+      try { el.setSelectionRange(p, p); } catch (err) {}
+    }
+  }
 });
 
 view.addEventListener('change', e => {
