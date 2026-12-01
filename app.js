@@ -694,7 +694,7 @@ function editHTML(kind, it) {
     : '';
   return '<form class="fx-edit" data-edit="' + kind + '" data-id="' + esc(it.id) + '">' +
     '<input name="name" value="' + esc(it.name) + '" required>' +
-    '<input name="amount" type="number" step="0.01" min="0" value="' + (+it.amount) + '" required>' +
+    '<input name="amount" type="text" inputmode="decimal" autocomplete="off" value="' + String(+it.amount).replace('.', ',') + '" required>' +
     sel + prov +
     '<button type="submit" title="Valider">✓</button>' +
     '<button type="button" class="ghost" data-cancel-edit>Annuler</button>' + scope + '</form>';
@@ -784,7 +784,7 @@ function renderList(kind) {
   if (w) {
     const sel = cats ? '<select name="cat">' + cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.e) + ' ' + esc(c.label) + '</option>').join('') + '</select>' : '';
     h += '<form data-add="' + kind + '"><input name="name" placeholder="' + esc(meta.ph) + '" required>' +
-      '<input name="amount" type="number" step="0.01" min="0" placeholder="Montant" required>' + sel +
+      '<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" required>' + sel +
       '<button type="submit">Ajouter</button></form>';
     h += '<p class="note fx-foot">' + (meta.versioned ? 'Ajoutée à partir de <b>' + esc(mname()) + '</b> et des mois suivants.' : 'Comptée uniquement en <b>' + esc(mname()) + '</b>.') + '</p>';
   }
@@ -830,7 +830,7 @@ function renderProvisions() {
   h += '<div class="tot"><span>Total provisionné</span><b>' + f(sum(items, 'amount')) + '</b></div>';
   if (w) {
     h += '<form data-add="plan"><input name="name" placeholder="Ex. Courses, restaurant, cadeau…" required>' +
-      '<input name="amount" type="number" step="0.01" min="0" placeholder="Montant" required>' +
+      '<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" required>' +
       '<select name="cat">' + cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.e) + ' ' + esc(c.label) + '</option>').join('') + '</select>' +
       '<button type="submit">Ajouter</button></form>';
     h += '<div class="foot"><button class="ghost" id="copy" type="button">Reprendre le mois précédent</button></div>';
@@ -866,7 +866,7 @@ function renderReals() {
   h += '<div class="tot"><span>Total dépensé</span><b>' + f(sum(rs, 'amount')) + '</b></div>';
   if (w) {
     h += '<form data-add="real"><input name="name" placeholder="Ex. Courses du 12, plein d’essence…" required>' +
-      '<input name="amount" type="number" step="0.01" min="0" placeholder="Montant" required>' +
+      '<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Montant" required>' +
       '<select name="cat">' + cats.map(c => '<option value="' + esc(c.id) + '">' + esc(c.e) + ' ' + esc(c.label) + '</option>').join('') + '</select>' +
       '<select name="plan" class="prov-select" aria-label="Provision liée">' + provOptions('') + '</select>' +
       '<button type="submit">Ajouter</button></form>';
@@ -1246,7 +1246,7 @@ view.addEventListener('submit', e => {
   if (fm.hasAttribute('data-edit')) {
     if (!store.canWrite) return toast('Lecture seule : modification impossible');
     const kind = fm.getAttribute('data-edit'), id = fm.getAttribute('data-id');
-    const n = fm.elements.name.value.trim(), a = parseFloat(fm.elements.amount.value);
+    const n = fm.elements.name.value.trim(), a = parseFloat(String(fm.elements.amount.value).trim().replace(',', '.'));
     if (!n || isNaN(a) || a < 0) return toast('Libellé et montant valides requis');
     const fields = { name: n, amount: a };
     if (fm.elements.cat) fields.cat = fm.elements.cat.value;
@@ -1263,7 +1263,7 @@ view.addEventListener('submit', e => {
   }
   if (!store.canWrite) return toast('Lecture seule : ajout impossible');
   const k = fm.getAttribute('data-add');
-  const n = fm.elements.name.value.trim(), a = parseFloat(fm.elements.amount.value);
+  const n = fm.elements.name.value.trim(), a = parseFloat(String(fm.elements.amount.value).trim().replace(',', '.'));
   if (!n || isNaN(a) || a < 0) return;
   const id = uid(), ts = Date.now();
   fm.elements.name.value = ''; fm.elements.amount.value = '';
