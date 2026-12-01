@@ -898,29 +898,29 @@ function renderReals() {
   h += '</section>';
   return h;
 }
-/* ---------- résumé du mois : revenus − dépenses réelles, sans détail ---------- */
+/* ---------- résumé du mois : revenus − frais fixes − dépenses réelles ---------- */
 function renderResume() {
   const inc = incAt(ym), fix = fixAt(ym);
   const rs = reals(), spent = sum(rs, 'amount');
-  const solde = inc - spent, after = inc - fix - spent;
-  const base = Math.max(inc, spent, 1);
-  const over = spent > inc;
-  const pct = inc > 0 ? Math.round(spent / inc * 100) : null;
+  const solde = inc - fix - spent, after = inc - fix - spent;
+  const base = Math.max(inc, fix + spent, 1);
+  const over = solde < 0;
+  const pct = inc > 0 ? Math.round((fix + spent) / inc * 100) : null;
   const cls = solde < 0 ? 'neg' : (solde > 0 ? 'pos' : 'muted');
   return '<section class="box resume-box">' +
     '<p class="resume-kicker">' + esc(mname()) + '</p>' +
-    '<div class="resume-hero"><span>Revenus − dépenses réelles</span>' +
+    '<div class="resume-hero"><span>Revenus − frais fixes − dépenses réelles</span>' +
     '<b class="' + cls + '">' + (solde > 0 ? '+' : '') + f(solde) + '</b>' +
     '<small>' + (!rs.length ? 'Aucune dépense réelle saisie ce mois-ci.'
-      : over ? 'Vos dépenses réelles dépassent vos revenus.'
-      : solde === 0 ? 'Vos dépenses réelles égalent vos revenus.'
+      : over ? 'Vos dépenses dépassent vos revenus.'
+      : solde === 0 ? 'Vos dépenses égalent vos revenus.'
       : 'Montant restant sur vos revenus du mois.') + '</small></div>' +
     '<div class="resume-bars">' +
     '<div class="resume-bar"><span>Revenus</span><div class="rb-track"><i class="rb-inc" style="width:' + (inc / base * 100) + '%"></i></div><b>' + f(inc) + '</b></div>' +
+    '<div class="resume-bar"><span>Frais fixes</span><div class="rb-track"><i class="rb-fix" style="width:' + (fix / base * 100) + '%"></i></div><b>' + f(fix) + '</b></div>' +
     '<div class="resume-bar"><span>Dépenses réelles</span><div class="rb-track"><i class="rb-out' + (over ? ' over' : '') + '" style="width:' + (spent / base * 100) + '%"></i></div><b>' + f(spent) + '</b></div>' +
     '</div>' +
-    (pct != null ? '<p class="resume-pct">' + pct + ' % des revenus dépensés</p>' : '') +
-    '<div class="resume-after"><span>Après frais fixes (' + f(fix) + ')</span><b class="' + (after < 0 ? 'neg' : 'pos') + '">' + (after > 0 ? '+' : '') + f(after) + '</b></div>' +
+    (pct != null ? '<p class="resume-pct">' + pct + ' % des revenus consommés (frais fixes + dépenses réelles)</p>' : '') +
     '</section>';
 }
 
