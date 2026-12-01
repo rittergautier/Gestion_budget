@@ -80,7 +80,7 @@ if (USE_FIREBASE) {
 const now0 = new Date();
 let data = { income: [], fixed: [], plans: {}, extra: [], reals: {} };
 let ym = mkey(now0.getFullYear(), now0.getMonth() + 1);
-let tab = 'fixes';
+let tab = 'resume';
 let editing = null;
 let detail = null;
 
@@ -898,6 +898,31 @@ function renderReals() {
   h += '</section>';
   return h;
 }
+/* ---------- résumé du mois : revenus − frais fixes − dépenses réelles ---------- */
+function renderResume() {
+  const inc = incAt(ym), fix = fixAt(ym);
+  const rs = reals(), spent = sum(rs, 'amount');
+  const solde = inc - fix - spent, after = inc - fix - spent;
+  const base = Math.max(inc, fix + spent, 1);
+  const over = solde < 0;
+  const pct = inc > 0 ? Math.round((fix + spent) / inc * 100) : null;
+  const cls = solde < 0 ? 'neg' : (solde > 0 ? 'pos' : 'muted');
+  return '<section class="box resume-box">' +
+    '<p class="resume-kicker">' + esc(mname()) + '</p>' +
+    '<div class="resume-hero"><span>Revenus − frais fixes − dépenses réelles</span>' +
+    '<b class="' + cls + '">' + (solde > 0 ? '+' : '') + f(solde) + '</b>' +
+    '<small>' + (!rs.length ? 'Aucune dépense réelle saisie ce mois-ci.'
+      : over ? 'Vos dépenses dépassent vos revenus.'
+      : solde === 0 ? 'Vos dépenses égalent vos revenus.'
+      : 'Montant restant sur vos revenus du mois.') + '</small></div>' +
+    '<div class="resume-bars">' +
+    '<div class="resume-bar"><span>Revenus</span><div class="rb-track"><i class="rb-inc" style="width:' + (inc / base * 100) + '%"></i></div><b>' + f(inc) + '</b></div>' +
+    '<div class="resume-bar"><span>Frais fixes</span><div class="rb-track"><i class="rb-fix" style="width:' + (fix / base * 100) + '%"></i></div><b>' + f(fix) + '</b></div>' +
+    '<div class="resume-bar"><span>Dépenses réelles</span><div class="rb-track"><i class="rb-out' + (over ? ' over' : '') + '" style="width:' + (spent / base * 100) + '%"></i></div><b>' + f(spent) + '</b></div>' +
+    '</div>' +
+    (pct != null ? '<p class="resume-pct">' + pct + ' % des revenus consommés (frais fixes + dépenses réelles)</p>' : '') +
+    '</section>';
+}
 
 /* ---------- bilan ---------- */
 const MN = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -1052,12 +1077,13 @@ function render() {
   const st = captureInputs();
   renderSum();
   renderMonthPicker();
-  $('#sum').style.display = tab === 'year' ? 'none' : '';
+  $('#sum').style.display = (tab === 'year' || tab === 'resume') ? 'none' : '';
   $('#month-bar').style.display = tab === 'year' ? 'none' : '';
-  ['fixes', 'plans', 'reals', 'year'].forEach(t => $('#t-' + t).setAttribute('aria-selected', String(tab === t)));
+  ['resume', 'fixes', 'plans', 'reals', 'year'].forEach(t => $('#t-' + t).setAttribute('aria-selected', String(tab === t)));
   const v = $('#view');
   v.className = 'tab-' + tab;
-  v.innerHTML = tab === 'fixes' ? renderFixesTab()
+  v.innerHTML = tab === 'resume' ? renderResume()
+    : tab === 'fixes' ? renderFixesTab()
     : tab === 'plans' ? renderProvisions()
     : tab === 'reals' ? renderReals() : renderYear();
   restoreInputs(st);
@@ -1181,6 +1207,7 @@ $('#m-sel').addEventListener('change', pickMonth);
 $('#y-sel').addEventListener('change', pickMonth);
 $('#m-today').addEventListener('click', () => { const n = new Date(); ym = mkey(n.getFullYear(), n.getMonth() + 1); editing = null; render(); });
 $('#export-pdf').addEventListener('click', exportPDF);
+$('#t-resume').onclick = () => { tab = 'resume'; editing = null; render(); };
 $('#t-fixes').onclick = () => { tab = 'fixes'; editing = null; render(); };
 $('#t-plans').onclick = () => { tab = 'plans'; editing = null; render(); };
 $('#t-reals').onclick = () => { tab = 'reals'; editing = null; render(); };
@@ -1732,7 +1759,7 @@ $('#verify-done').addEventListener('click', async () => {
 $('#logout-btn').addEventListener('click', async () => {
   await store.logout();
   data = { income: [], fixed: [], plans: {}, extra: [], reals: {} };
-  tab = 'fixes'; editing = null; closeDetail();
+  tab = 'resume'; editing = null; closeDetail();
   $('#view-app').hidden = true;
   $('#view-auth').hidden = false;
   $('#auth-form').reset();
