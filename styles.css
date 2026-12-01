@@ -630,6 +630,7 @@ table.wide{min-width:660px}
 .rb-track{height:12px;border-radius:var(--rp);background:var(--soft);border:1px solid var(--line);overflow:hidden}
 .rb-track i{display:block;height:100%;border-radius:var(--rp);transition:width .45s cubic-bezier(.22,.85,.3,1)}
 .rb-inc{background:linear-gradient(90deg,var(--pos),var(--c3))}
+.rb-fix{background:linear-gradient(90deg,var(--c1),var(--muted))}
 .rb-out{background:linear-gradient(90deg,var(--c2),var(--gold))}
 .rb-out.over{background:linear-gradient(90deg,var(--neg),var(--c2))}
 .resume-pct{margin:0 0 16px;color:var(--muted);font-size:12.5px}
