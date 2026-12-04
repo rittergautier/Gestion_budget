@@ -529,6 +529,12 @@ table.wide{min-width:660px}
 .vbadge.wait{border-color:var(--line);color:var(--muted)}
 .row.recon .delta{font-weight:700;white-space:nowrap}
 .row.recon.np .n{font-weight:600}
+.prov-tag.settled{border-color:color-mix(in srgb,var(--pos) 45%,var(--line));color:var(--pos)}
+.row.recon.settled .n{opacity:.7}
+.settle-btn{flex:0 0 auto;border:1px solid var(--line);font-size:12.5px;padding:4px 10px;white-space:nowrap}
+.settle-btn:hover{border-color:var(--pos);color:var(--pos);background:color-mix(in srgb,var(--pos) 10%,transparent)}
+.settle-btn.on{color:var(--muted)}
+.settle-btn.on:hover{border-color:var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
 @media (min-width:900px){
   #view.tab-reals{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start}
   #view.tab-reals>section.box{margin-bottom:0}

@@ -127,7 +127,7 @@ const listSource = kind => kind === 'income' ? incomeAt(ym) : kind === 'fixed' ?
 const chainOf = (kind, it) => data[kind].filter(x => (x.root || x.id) === (it.root || it.id));
 
 function mname() { return mlabel(ym); }
-const planPayload = it => ({ type: 'prov', name: it.name, cat: it.cat, amount: +it.amount || 0, month: it.month || ym, ts: it.ts || Date.now() });
+const planPayload = it => ({ type: 'prov', name: it.name, cat: it.cat, amount: +it.amount || 0, month: it.month || ym, ts: it.ts || Date.now(), settled: !!it.settled, settledTs: it.settledTs || null });
 const realPayload = it => ({ type: 'real', name: it.name, cat: it.cat, amount: +it.amount || 0, planId: it.planId || '', month: it.month || ym, ts: it.ts || Date.now() });
 function payloadOf(kind, it) {
   const p = { name: it.name, amount: +it.amount || 0, ts: it.ts || Date.now() };
@@ -150,7 +150,26 @@ function saveViewPrefs() {
     localStorage.setItem('budget.view.' + store.email, JSON.stringify(o));
   } catch (e) {}
 }
+/* Provisions soldées : le reliquat non dépensé revient au reste à vivre.
+   Une provision dépassée ne rend rien : le dépassement impacte déjà le reste à vivre. */
+const settledBackAt = k => {
+  const rs = realsAt(k);
+  return (data.plans[k] || []).reduce((t, p) => {
+    if (!p.settled) return t;
+    const spent = sum(rs.filter(r => r.planId === p.id), 'amount');
+    return t + Math.max(0, (+p.amount || 0) - spent);
+  }, 0);
+};
 
+/* Solder / annuler le soldage d'une provision du mois affiché. */
+function setSettled(id, val) {
+  const p = plans().find(x => x.id === id);
+  if (!p) return;
+  p.settled = val;
+  p.settledTs = val ? Date.now() : null;
+  render();
+  write(() => store.updateItem('plans', id, { settled: val, settledTs: p.settledTs }));
+}
 /* ---------- écritures ---------- */
 const inflight = new Set();
 async function write(fn) {
@@ -629,12 +648,13 @@ function gapHtml() { const r = gap(); if (!r.n) return '<span class="muted">Aucu
 function renderSum() {
   const inc = incAt(ym), fix = fixAt(ym), pl = sum(plans(), 'amount'), ext = extAt(ym);
   const np = unplannedAt(ym), ov = overspendAt(ym);
-  const rest = inc - fix - pl - np - ov;
-  const base = Math.max(inc, fix + pl + np + ov, 1);
-  const segs = [[fix, 'var(--c1)'], [pl, 'var(--c2)'], [np + ov, 'var(--neg)'], [Math.max(rest, 0), 'var(--c3)']];
+  const sb = settledBackAt(ym);
+  const rest = inc - fix - pl - np - ov + sb;
+  const base = Math.max(inc, fix + (pl - sb) + np + ov, 1);
+  const segs = [[fix, 'var(--c1)'], [pl - sb, 'var(--c2)'], [np + ov, 'var(--neg)'], [Math.max(rest, 0), 'var(--c3)']];
   let off = 0, arcs = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--soft)" stroke-width="6"/>';
   segs.forEach(s => { const p = s[0] / base * 100; if (p > 0) { arcs += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + s[1] + '" stroke-width="6" stroke-dasharray="' + p + ' ' + (100 - p) + '" stroke-dashoffset="' + (25 - off) + '"/>'; off += p; } });
-  const gp = gap(), gpct = Math.abs(gp.g) / base * 100, gs = (fix + pl) / base * 100;
+  const gp = gap(), gpct = Math.abs(gp.g) / base * 100, gs = (fix + pl - sb) / base * 100;
   if (gp.n && gpct > 0) {
     let gl, gst;
     if (gp.g > 0) { gl = Math.min(gpct, 100); gst = Math.min(gs, 100 - gl); }
@@ -651,6 +671,7 @@ function renderSum() {
     (ext > 0 ? '<div class="lg-ext"><i style="background:var(--gold)"></i><span>dont exceptionnel</span><b>' + f(ext) + '</b></div>' : '') +
     '<div><i style="background:var(--c1)"></i><span>Frais fixes</span><b>' + f(fix) + '</b></div>' +
     '<div><i style="background:var(--c2)"></i><span>Provisions</span><b>' + f(pl) + '</b></div>' +
+    (sb > 0 ? '<div><i style="--c:var(--pos)"></i><span>Provisions soldées</span><b>+' + f(sb) + '</b></div>' : '') +
     (np > 0 ? '<div><i style="background:var(--neg)"></i><span>Non prévu</span><b>-' + f(np) + '</b></div>' : '') +
     (ov > 0 ? '<div><i style="background:var(--neg)"></i><span>Dépassements</span><b>-' + f(ov) + '</b></div>' : '') +
     '<div><i style="background:var(--c3)"></i><span>Reste</span><b>' + f(rest) + '</b></div>' +
@@ -675,7 +696,7 @@ function sortItems(arr, mode, kind, cats) {
 function provOptions(selected) {
   const sel = selected || '';
   let h = '<option value=""' + (sel === '' ? ' selected' : '') + '>🚫 Non prévu</option>';
-  plans().forEach(p => {
+  plans().filter(p => !p.settled || p.id === sel).forEach(p => {
     const c = catFor('plans', p);
     h += '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(c.e) + ' ' + esc(p.name) + ' · ' + f(p.amount) + '</option>';
   });
@@ -884,10 +905,14 @@ function renderReals() {
     const d = spent - (+p.amount || 0);
     const right = !linked.length
       ? '<span class="vbadge wait">en attente</span>'
-      : '<span class="delta ' + gcls(d) + '">' + (d > 0 ? '+' : '') + f(d) + '</span>';
-    h += '<div class="row recon"><span class="fx-dot" style="background:' + c.c + '"></span>' +
-      '<div class="n">' + esc(p.name) + '<small>provisionné ' + f(p.amount) + ' · dépensé ' + f(spent) + (linked.length > 1 ? ' · ' + linked.length + ' dépenses' : '') + '</small></div>' +
-      right + '</div>';
+      : '<span class="delta ' + (d > 0 ? 'neg' : d < 0 ? 'eco' : 'muted') + '">' + (d > 0 ? '+' : '') + f(d) + '</span>';
+    const tag = p.settled ? ' <span class="prov-tag settled">soldée</span>' : '';
+    const btn = w
+      ? '<button type="button" class="ghost sm settle-btn' + (p.settled ? ' on' : '') + '" data-settle data-id="' + esc(p.id) + '" title="' + (p.settled ? 'Annuler le soldage' : 'Solder cette provision') + '">' + (p.settled ? '↩ Annuler' : '✓ Solder') + '</button>'
+      : '';
+    h += '<div class="row recon' + (p.settled ? ' settled' : '') + '">' +
+      '<div class="n">' + esc(p.name) + tag + '<small>' + esc(c.e) + ' provisionné ' + f(p.amount) + ' · dépensé ' + f(spent) + (linked.length > 1 ? ' · ' + linked.length + ' dépenses' : '') + '</small></div>' +
+      right + btn + '</div>';
   });
   h += '<div class="row recon np"><span class="fx-dot" style="background:var(--neg)"></span>' +
     '<div class="n">🚫 Non prévu<small>' + unplannedN + ' dépense' + (unplannedN > 1 ? 's' : '') + ' sans provision</small></div>' +
@@ -1350,6 +1375,21 @@ view.addEventListener('submit', e => {
 });
 
 view.addEventListener('click', e => {
+  const sb = e.target.closest('[data-settle]');
+  if (sb) {
+    if (!store.canWrite) return toast('Lecture seule : action impossible');
+    const p = plans().find(x => x.id === sb.getAttribute('data-id'));
+    if (!p) return;
+    const to = !p.settled;
+    setSettled(p.id, to);
+    if (to) {
+      const spent = sum(reals().filter(r => r.planId === p.id), 'amount');
+      const back = Math.max(0, (+p.amount || 0) - spent);
+      toastUndo(back > 0 ? 'Provision soldée — ' + f(back) + ' rendus au reste à vivre' : 'Provision soldée',
+        () => setSettled(p.id, false));
+    } else toast('Soldage annulé');
+    return;
+  }
   const b = e.target.closest('[data-del]');
   if (b) {
     if (!store.canWrite) return toast('Lecture seule : suppression impossible');
@@ -1416,7 +1456,7 @@ function buildPrintReport() {
   const tInc = sum(inc, 'amount'), tExt = sum(ext, 'amount'), tFix = sum(fix, 'amount');
   const tPv = sum(pv, 'amount'), tRs = sum(rs, 'amount');
   const np = unplannedAt(k), ov = overspendAt(k);
-  const rest = tInc + tExt - tFix - tPv - np - ov;
+  const rest = tInc + tExt - tFix - tPv - np - ov + settledBackAt(k);
   const hasReal = rs.length > 0;
   const ecart = hasReal ? tRs - tPv : null;
   const total = tInc + tExt;
